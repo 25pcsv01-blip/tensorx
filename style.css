@@ -1,0 +1,30 @@
+:root { --bg:#f0f7ff; --card:#ffffff; --text:#0b1020; --muted:#4a5568; --line:#d8e3f2; --blue:#0056d2; --link:#0056d2; color-scheme:light; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0b1020; --card:#151c30; --text:#eef2fb; --muted:#aab4c8; --line:#273049; --link:#7db0ff; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#0b1020; --card:#151c30; --text:#eef2fb; --muted:#aab4c8; --line:#273049; --link:#7db0ff; color-scheme:dark; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--text); font:17px/1.6 "Segoe UI", system-ui, sans-serif; }
+a { color:var(--link); }
+.wrap { max-width:1040px; margin:0 auto; padding:0 20px; }
+.top { display:flex; flex-wrap:wrap; gap:12px; justify-content:space-between; align-items:center; padding-top:18px; padding-bottom:18px; }
+.brand { text-decoration:none; display:flex; flex-direction:column; line-height:1.25; }
+.brand strong { font-size:2rem; }
+.brand span { font-size:.82rem; font-weight:600; }
+nav { display:flex; flex-wrap:wrap; gap:18px; align-items:center; }
+nav a { color:var(--text); text-decoration:none; padding:4px 0; border-bottom:2px solid transparent; }
+nav a[aria-current], nav a:hover { border-color:var(--link); }
+#theme { background:none; border:1px solid var(--line); color:var(--text); border-radius:6px; font-size:1.1rem; cursor:pointer; padding:2px 10px; }
+h1 { font-size:clamp(2rem, 5vw, 3.2rem); line-height:1.15; margin:48px 0 16px; max-width:18ch; }
+h2 { font-size:1.6rem; margin:56px 0 8px; }
+.lead { font-size:1.15rem; color:var(--muted); max-width:62ch; }
+.button { display:inline-block; background:var(--blue); color:#fff; text-decoration:none; font-weight:600; padding:10px 20px; border-radius:6px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap:20px; margin-top:20px; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:22px; display:flex; flex-direction:column; align-items:flex-start; }
+.card h3 { margin:0 0 8px; }
+.card p { color:var(--muted); margin:0 0 16px; }
+.card .button { margin-top:auto; }
+.price { color:var(--text) !important; font-weight:700; }
+.band { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 28px 28px; margin-top:56px; }
+.band h2 { margin-top:20px; }
+.videos { columns:2 340px; padding-left:20px; }
+.videos li { margin-bottom:8px; break-inside:avoid; }
+footer { margin-top:64px; padding-top:20px; padding-bottom:28px; border-top:1px solid var(--line); color:var(--muted); font-size:.9rem; }

@@ -183,11 +183,11 @@
   var mouse = { x: 0, y: 0 }, ms = { x: 0, y: 0 };
   window.addEventListener('pointermove', function (e) { mouse.x = e.clientX / window.innerWidth - 0.5; mouse.y = e.clientY / window.innerHeight - 0.5; });
   // ---- 3D scenery: solid mathematical and AI models, standing still ----
-  var scenery = new THREE.Group(), swatch = [], lineSwatch = [];
+  var scenery = new THREE.Group(), swatch = [], lineSwatch = [], surfaces = [];
   scene.add(scenery);
   // Turn the set so that it sits behind the cloud as seen from this page's camera.
   scenery.rotation.y = Math.atan2(SC[PAGE].pos[0], SC[PAGE].pos[2]);
-  var hemi = new THREE.HemisphereLight(0xffffff, 0x223066, 0.85), sun = new THREE.DirectionalLight(0xffffff, 0.75);
+  var hemi = new THREE.HemisphereLight(0xfffaf0, 0x3a3426, 0.85), sun = new THREE.DirectionalLight(0xfff0d0, 0.8);
   sun.position.set(6, 10, 8); scene.add(hemi, sun);
 
   function paint(hue) {
@@ -223,6 +223,7 @@
     geo2.setAttribute('color', new THREE.BufferAttribute(cols, 3)); geo2.computeVertexNormals();
     var mesh = add(g, geo2, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, side: THREE.DoubleSide, transparent: true, opacity: 0.88 }));
     mesh.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo2), pen(0.6, 0.18)));
+    surfaces.push({ geo: geo2, lo: lo, hi: hi });
     return mesh;
   }
 
@@ -349,15 +350,34 @@
   // ---- light and dark mode (same "theme" setting as the main TensorX site) ----
   var root = document.documentElement, themeBtn = document.getElementById('theme');
   function applyTheme() {
-    var dark = root.getAttribute('data-theme') !== 'light', bg = dark ? 0x000000 : 0xf6f7fb;
+    var dark = root.getAttribute('data-theme') !== 'light', bg = dark ? 0x0a111f : 0xf5f1e8;
+    var tones = dark ? ['#c9a85c', '#3d5a8f', '#d9d2bf', '#8a6d32', '#6f87b8'] : ['#a07d34', '#1b2c52', '#c9b98f', '#79591a', '#4a5f8c'];
+    function tone(h) { return tones[Math.round(h * 20) % tones.length]; }
     renderer.setClearColor(bg, 1); scene.fog.color.set(bg);
-    pts.material.blending = dark ? THREE.AdditiveBlending : THREE.NormalBlending; pts.material.needsUpdate = true;
-    pts.material.color.setScalar(dark ? 1 : 0.65);
-    swatch.forEach(function (s2) { s2[0].color.setHSL(s2[1] % 1, 0.8, dark ? 0.56 : 0.48); });
-    lineSwatch.forEach(function (s2) { s2[0].color.setHSL(s2[1] % 1, 0.9, dark ? 0.72 : 0.3); });
-    rings.forEach(function (r, n) { r.material.color.setHSL(0.55 + n * 0.14, 1, dark ? 0.65 : 0.4); });
-    grid.material.vertexColors = false; grid.material.color.set(dark ? 0x2b3f8f : 0xb4bde6); grid.material.needsUpdate = true;
-    stars.material.color.set(dark ? 0xffffff : 0x55608f);
+    swatch.forEach(function (s2) { s2[0].color.set(tone(s2[1])); });
+    lineSwatch.forEach(function (s2) { s2[0].color.set(dark ? '#d4b46c' : '#6b5320'); });
+    rings.forEach(function (r) { r.material.color.set(dark ? '#c9a85c' : '#a07d34'); });
+    grid.material.vertexColors = false; grid.material.color.set(dark ? '#26314a' : '#d9d1bf'); grid.material.needsUpdate = true;
+    stars.material.color.set(dark ? '#c9a85c' : '#a07d34');
+
+    var low = new THREE.Color(dark ? '#16233f' : '#e8dcc0'), mid2 = new THREE.Color(dark ? '#3d5a8f' : '#b79b5c'),
+      high = new THREE.Color(dark ? '#c9a85c' : '#1b2c52'), mix = new THREE.Color();
+    function blend(k) { return k < 0.5 ? mix.copy(low).lerp(mid2, k * 2) : mix.copy(mid2).lerp(high, k * 2 - 1); }
+    surfaces.forEach(function (sf) {
+      var at4 = sf.geo.attributes.position, col = sf.geo.attributes.color;
+      for (var q = 0; q < at4.count; q++) { var c4 = blend((at4.getY(q) - sf.lo) / (sf.hi - sf.lo || 1)); col.setXYZ(q, c4.r, c4.g, c4.b); }
+      col.needsUpdate = true;
+    });
+
+    // The central cloud: gold at the heart, navy (or ivory) towards the edge.
+    var inner = new THREE.Color(dark ? '#d4b46c' : '#a07d34'), outer = new THREE.Color(dark ? '#ece6d6' : '#14203a');
+    var shape2 = shapes[PAGE];
+    for (var n2 = 0; n2 < P; n2++) {
+      var j2 = n2 * 3, k2 = Math.min(1, Math.hypot(shape2[j2], shape2[j2 + 1], shape2[j2 + 2]) / 6.5);
+      mix.copy(inner).lerp(outer, k2); colors[j2] = mix.r; colors[j2 + 1] = mix.g; colors[j2 + 2] = mix.b;
+    }
+    geo.attributes.color.needsUpdate = true;
+    pts.material.blending = THREE.NormalBlending; pts.material.color.setScalar(1); pts.material.needsUpdate = true;
     if (themeBtn) { var label = 'Switch to ' + (dark ? 'light' : 'dark') + ' mode'; themeBtn.setAttribute('aria-label', label); themeBtn.title = label; }
   }
   if (themeBtn) themeBtn.addEventListener('click', function () {

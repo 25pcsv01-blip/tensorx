@@ -338,6 +338,108 @@
     far.rotation.set(rnd() * 3, rnd() * 3, 0); far.scale.setScalar(0.5 + rnd());
   }
 
+  // ---- AI models: a transformer, a convolutional network, diffusion and an AI chip ----
+  var aiMoves = [], aiTags = [];
+  function tag(g, text, y) {
+    var c = document.createElement('canvas'); c.width = 512; c.height = 96;
+    var tex = new THREE.CanvasTexture(c);
+    var sp2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp2.scale.set(4.2, 0.79, 1); sp2.position.y = y; sp2.renderOrder = 5; g.add(sp2);
+    aiTags.push(function (dark) {
+      var x = c.getContext('2d'); x.clearRect(0, 0, 512, 96);
+      x.font = '600 50px Georgia, serif'; x.textAlign = 'center'; x.lineJoin = 'round'; x.lineWidth = 10;
+      x.strokeStyle = dark ? '#0a111f' : '#f5f1e8'; x.strokeText(text, 256, 62, 496);
+      x.fillStyle = dark ? '#ece6d6' : '#14203a'; x.fillText(text, 256, 62, 496);
+      tex.needsUpdate = true;
+    });
+  }
+
+  // Transformer: tokens, three encoder layers and the attention arcs between positions.
+  var former = group(7.2, 0.2, 3.0, 0.85);
+  former.rotation.y = -0.35;
+  for (var tk = 0; tk < 5; tk++) outline(add(former, new THREE.BoxGeometry(0.55, 0.55, 0.55), paint(0.05 * tk + 0.1), (tk - 2) * 0.8, -1.7, 0), 0.6);
+  var arcs = [];
+  [-0.7, 0.55, 1.8].forEach(function (y, l) {
+    var slab = outline(add(former, new THREE.BoxGeometry(4.3, 0.22, 1.5), paint(0.3 + l * 0.1), 0, y, 0), 0.5);
+    slab.material.transparent = true; slab.material.opacity = 0.55;
+    for (var h = 0; h < 5; h++) add(former, new THREE.SphereGeometry(0.17, 14, 10), paint(0.55), (h - 2) * 0.8, y + 0.25, 0);
+    [[0, 2], [1, 4], [2, 3], [0, 4]].forEach(function (pair, n) {
+      var a = V3((pair[0] - 2) * 0.8, y + 0.3, 0), b = V3((pair[1] - 2) * 0.8, y + 0.3, 0);
+      var mid = a.clone().add(b).multiplyScalar(0.5); mid.y += 0.3 + (pair[1] - pair[0]) * 0.16;
+      var curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+      line(former, curve.getPoints(20), pen(0.13, 0.9));
+      arcs.push({ curve: curve, dot: add(former, new THREE.SphereGeometry(0.08, 8, 6), paint(0.05)), off: (l * 4 + n) / 12 });
+    });
+  });
+  tag(former, 'Transformer', 3.3);
+  aiMoves.push(function (t) {
+    arcs.forEach(function (arc) { arc.dot.position.copy(arc.curve.getPoint((t * 0.55 + arc.off) % 1)); });
+    former.rotation.y = -0.35 + Math.sin(t * 0.35) * 0.35;
+  });
+
+  // Convolutional network: feature maps that get smaller and deeper, then the outputs.
+  var cnn = group(6.4, -4.0, 4.2, 0.75);
+  [[2.6, 0.12, -2.6], [2.0, 0.28, -1.3], [1.45, 0.45, -0.1], [1.0, 0.65, 1.0]].forEach(function (cfg, n) {
+    outline(add(cnn, new THREE.BoxGeometry(cfg[1], cfg[0], cfg[0]), paint(0.35 + n * 0.12), cfg[2], 0, 0), 0.6);
+  });
+  var outputs = [];
+  for (var op = 0; op < 5; op++) outputs.push(add(cnn, new THREE.SphereGeometry(0.17, 14, 10), paint(0.1), 2.2, (op - 2) * 0.45, 0));
+  var kernel = outline(add(cnn, new THREE.BoxGeometry(0.2, 0.55, 0.55), paint(0.0), -2.6, 0, 1.3), 0.1);
+  tag(cnn, 'Convolutional network', 2.4);
+  aiMoves.push(function (t) {
+    kernel.position.set(-2.55, Math.sin(t * 1.7) * 0.9, 0.6 + Math.sin(t * 0.7) * 0.6);
+    outputs.forEach(function (o, n) { o.scale.setScalar(n === Math.floor(t) % 5 ? 1.7 : 1); });
+  });
+
+  // Diffusion: noise turning step by step into a shape.
+  var diff = group(2.2, 5.0, 1.0, 0.85);
+  var steps = [], form = new THREE.TorusKnotGeometry(0.62, 0.2, 100, 12).attributes.position;
+  for (var df = 0; df < 5; df++) {
+    var count = 650, target = [], noise = [], arr = new Float32Array(count * 3);
+    for (var q = 0; q < count; q++) {
+      var src = Math.floor(rnd() * form.count), dir3 = sphereDir(), far2 = 0.3 + rnd() * 0.85;
+      target.push(form.getX(src), form.getY(src), form.getZ(src));
+      noise.push(dir3[0] * far2, dir3[1] * far2, dir3[2] * far2);
+    }
+    var cg = new THREE.BufferGeometry(); cg.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    var dm = new THREE.PointsMaterial({ size: 0.09 });
+    swatch.push([dm, 0.1 + df * 0.05]);
+    var cloud2 = new THREE.Points(cg, dm); cloud2.position.x = (df - 2) * 2.1; diff.add(cloud2);
+    steps.push({ geo: cg, target: target, noise: noise, mix: df / 4 });
+    if (df < 4) add(diff, new THREE.ConeGeometry(0.14, 0.4, 10), paint(0.13), (df - 1.5) * 2.1, 0, 0).rotation.z = -Math.PI / 2;
+  }
+  function denoise(t) {
+    steps.forEach(function (st2, n) {
+      var a = st2.geo.attributes.position, k = Math.min(1, Math.max(0, st2.mix + Math.sin(t * 0.8) * 0.12));
+      for (var q2 = 0; q2 < a.array.length; q2++) a.array[q2] = st2.noise[q2] + (st2.target[q2] - st2.noise[q2]) * k;
+      a.needsUpdate = true;
+      diff.children.forEach(function (ch) { if (ch.isPoints) ch.rotation.y = t * 0.35; });
+    });
+  }
+  denoise(0); aiMoves.push(denoise);
+  tag(diff, 'Diffusion model', 1.7);
+
+  // AI chip: a grid of cores that light up in waves.
+  var chip = group(1.2, -3.7, 5.2, 0.7);
+  chip.rotation.set(0.55, 0.4, 0);
+  outline(add(chip, new THREE.BoxGeometry(3.6, 0.25, 3.6), paint(0.6)), 0.6);
+  var cores = [];
+  for (var cx2 = 0; cx2 < 4; cx2++) for (var cz = 0; cz < 4; cz++) {
+    var core = outline(add(chip, new THREE.BoxGeometry(0.55, 0.3, 0.55), paint(0.13), (cx2 - 1.5) * 0.7, 0.28, (cz - 1.5) * 0.7), 0.1);
+    cores.push({ mesh: core, wave: cx2 + cz });
+  }
+  for (var pin = 0; pin < 9; pin++) [-1, 1].forEach(function (side) {
+    add(chip, new THREE.BoxGeometry(0.5, 0.08, 0.14), paint(0.1), side * 2.0, 0, (pin - 4) * 0.38);
+    add(chip, new THREE.BoxGeometry(0.14, 0.08, 0.5), paint(0.1), (pin - 4) * 0.38, 0, side * 2.0);
+  });
+  tag(chip, 'AI chip', 1.8);
+  aiMoves.push(function (t) { cores.forEach(function (c2) { c2.mesh.scale.y = 1 + Math.max(0, Math.sin(t * 3 - c2.wave * 0.9)) * 1.6; }); });
+
+  tensor.position.set(-3.8, 3.4, -7);
+  function paintTags() { aiTags.forEach(function (draw) { draw(document.documentElement.getAttribute('data-theme') !== 'light'); }); }
+  paintTags();
+  new MutationObserver(paintTags).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
   // The central cloud holds this page's shape, coloured by position.
   var shade = new THREE.Color(), shape = shapes[PAGE];
   for (var n = 0; n < P; n++) {
@@ -415,6 +517,7 @@
     });
     var at3 = (clock * 6) % (trail.length - 1), k = Math.floor(at3);
     rider.position.copy(trail[k]).lerp(trail[k + 1], at3 - k); rider.position.y += 0.3;
+    aiMoves.forEach(function (f) { f(clock, dt); });
   }
   var camPos = new THREE.Vector3().fromArray(SC[PAGE].pos).multiplyScalar(camScale), last = performance.now();
   var up = new THREE.Vector3(0, 1, 0), want = new THREE.Vector3();

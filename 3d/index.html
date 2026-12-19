@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TensorX 3D</title>
+<meta name="claude:search" content="A 3D, scroll-driven version of the TensorX website, an AI and mathematical research foundation. A black-and-white field of 9,000 glowing points morphs between a tensor lattice, four solids, a double helix, a torus knot and a Lorenz attractor behind the content while the camera moves between sections: services with prices in rupees, a library of Fields Medal, Nobel and Turing lecture links, about, and contact. Also called a 3D landing page or WebGL portfolio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Tokens. Layout idea: a fixed WebGL tensor lattice fills the screen; content panels sit left, the camera orbits the lattice as you scroll. */
+:root {
+  --ink: #000000;
+  --panel: rgba(0, 0, 0, 0.78);
+  --line: rgba(255, 255, 255, 0.24);
+  --text: #ffffff;
+  --muted: #b9b9b9;
+  --blue: #ffffff;
+  --cyan: #d6d6d6;
+  --amber: #ffffff;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--ink); color: var(--text); }
+body { font: 17px/1.6 var(--body); }
+a { color: var(--cyan); }
+a:focus-visible, button:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 4px; }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.no-webgl #scene { display: none; }
+.no-webgl body { background: radial-gradient(circle at 70% 30%, #262626, var(--ink) 60%); }
+
+header.top { position: fixed; top: 0; left: 0; right: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; align-items: center; padding: 14px clamp(16px, 4vw, 40px); background: linear-gradient(var(--ink), rgba(0, 0, 0, 0)); }
+.brand { text-decoration: none; color: var(--text); display: flex; flex-direction: column; line-height: 1.2; }
+.brand strong { font: 700 1.6rem var(--display); letter-spacing: -0.01em; }
+.brand span { font: 500 .72rem var(--mono); color: var(--muted); letter-spacing: .04em; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+nav a { color: var(--text); text-decoration: none; font-weight: 500; font-size: .95rem; padding: 6px 0; border-bottom: 2px solid transparent; }
+nav a:hover, nav a[aria-current="true"] { border-color: var(--cyan); }
+
+main { position: relative; z-index: 2; padding: 110px clamp(16px, 6vw, 96px) 40px; }
+section { width: min(620px, 100%); padding: 6vh 0; scroll-margin-top: 70px; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 28px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.eyebrow { font: 500 .78rem var(--mono); color: var(--amber); letter-spacing: .08em; text-transform: uppercase; margin: 0 0 10px; }
+h1, h2 { font-family: var(--display); letter-spacing: -0.02em; line-height: 1.1; margin: 0 0 14px; text-wrap: balance; }
+h1 { font-size: clamp(2.2rem, 5.2vw, 3.4rem); }
+h2 { font-size: clamp(1.7rem, 3.6vw, 2.3rem); }
+h3 { font: 600 1.05rem var(--body); margin: 0 0 6px; }
+p { margin: 0 0 14px; }
+.lead { color: var(--muted); font-size: 1.08rem; max-width: 60ch; }
+.btn { display: inline-block; background: var(--blue); color: #000000; font-weight: 600; text-decoration: none; padding: 11px 20px; border-radius: 8px; border: 0; cursor: pointer; font-size: 1rem; }
+.btn:hover { background: #d4d4d4; }
+.btn.ghost { background: transparent; color: var(--text); border: 1px solid var(--line); }
+.btn.ghost:hover { background: rgba(255, 255, 255, .14); }
+.row { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 14px; margin-top: 18px; }
+.card { border: 1px solid var(--line); border-radius: 12px; padding: 18px; background: rgba(255, 255, 255, .06); display: flex; flex-direction: column; align-items: flex-start; }
+.card p { color: var(--muted); font-size: .95rem; }
+.price { font: 500 1.05rem var(--mono); color: var(--amber) !important; margin-top: auto; }
+.card .btn { margin-top: 12px; padding: 8px 16px; font-size: .92rem; }
+
+.group { margin-top: 22px; }
+.group h3 { font: 700 1.25rem var(--display); margin-bottom: 4px; }
+.group > p { color: var(--muted); font-size: .94rem; }
+ul.videos { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; }
+ul.videos li a { display: block; padding: 7px 10px; border-radius: 8px; text-decoration: none; color: var(--text); font-size: .95rem; line-height: 1.4; border: 1px solid transparent; }
+ul.videos li a:hover { border-color: var(--line); background: rgba(255, 255, 255, .1); color: var(--cyan); }
+ul.chips { list-style: none; padding: 0; margin: 10px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+ul.chips a { display: inline-block; font: 500 .9rem var(--mono); padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); text-decoration: none; color: var(--text); }
+ul.chips a:hover { background: rgba(255, 255, 255, .14); border-color: var(--cyan); }
+
+.contact-line { font: 500 1.2rem var(--mono); margin: 0 0 6px; word-break: break-word; }
+footer { position: relative; z-index: 2; padding: 30px clamp(16px, 6vw, 96px) 90px; color: var(--muted); font-size: .88rem; }
+
+#hud { position: fixed; right: clamp(16px, 4vw, 40px); bottom: 20px; z-index: 5; font: 500 .85rem var(--mono); color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; text-align: right; }
+#hud small { display: block; color: var(--muted); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; }
+#hud b { color: var(--cyan); font-weight: 500; }
+@media (max-width: 640px) { #hud { bottom: 10px; } .panel { padding: 20px; } main { padding-top: 130px; } }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="brand" href="#home" data-go="home"><strong>TensorX</strong><span>AI AND MATHEMATICAL RESEARCH FOUNDATION</span></a>
+  <nav aria-label="Main">
+    <a href="#home" data-go="home">Home</a>
+    <a href="#services" data-go="services">Services</a>
+    <a href="#lectures" data-go="lectures">Lecture Videos</a>
+    <a href="#about" data-go="about">About Us</a>
+    <a href="#contact" data-go="contact">Contact</a>
+  </nav>
+</header>
+
+<main>
+  <section id="home" data-scene>
+    <div class="panel">
+      <p class="eyebrow">Research-led learning</p>
+      <h1>Learn AI and mathematics from research-led experts</h1>
+      <p class="lead">Explore our services, consultancy and lecture library from TensorX. Build your website or app, get expert guidance on AI and mathematical research, and watch talks by Fields Medal winners and Nobel laureates.</p>
+      <div class="row">
+        <a class="btn" href="#contact" data-go="contact">Contact</a>
+        <a class="btn ghost" href="#services" data-go="services">Explore our services</a>
+      </div>
+    </div>
+  </section>
+
+  <section id="services" data-scene>
+    <div class="panel">
+      <p class="eyebrow">Services</p>
+      <h2>Explore our services</h2>
+      <p class="lead">Pick a service and get started. Prices are shown on each card.</p>
+      <div class="cards">
+        <article class="card"><h3>Website development</h3><p>We design and build your website.</p><p class="price">&#8377;2,000 per website</p><a class="btn" href="#contact" data-go="contact">Enquire</a></article>
+        <article class="card"><h3>App development</h3><p>We build your mobile or web app from idea to launch.</p><p class="price">&#8377;2,000 per app</p><a class="btn" href="#contact" data-go="contact">Enquire</a></article>
+        <article class="card"><h3>AI and mathematical research consultancy</h3><p>One-to-one expert guidance on your AI and mathematical research.</p><p class="price">&#8377;500 per hour</p><a class="btn" href="#contact" data-go="contact">Book a session</a></article>
+        <article class="card"><h3>AI tools consultancy</h3><p>Practical advice on choosing and using AI tools for your work.</p><p class="price">&#8377;500 per hour</p><a class="btn" href="#contact" data-go="contact">Book a session</a></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="lectures" data-scene>
+    <div class="panel">
+      <p class="eyebrow">Lecture library</p>
+      <h2>Watch lectures from the world's leading minds</h2>
+      <p class="lead">Talks on mathematics and artificial intelligence by Fields Medal winners, Nobel laureates and Turing Award winners, all in one place. Links open on YouTube.</p>
+      <div class="group"><h3>Mathematical Universe Hypothesis</h3><p>Max Tegmark's hypothesis that physical reality is a mathematical structure.</p><ul class="videos"><li><a href="https://www.youtube.com/watch?v=Gu28y7vZmrI" target="_blank" rel="noopener">Our Mathematical Universe: Brian Greene and Max Tegmark (World Science Festival)</a></li><li><a href="https://www.youtube.com/watch?v=e8irMWWNaIo" target="_blank" rel="noopener">Max Tegmark: Our Mathematical Universe, 2014 book talk (FQXi)</a></li></ul></div>
+      <div class="group"><h3>Fields Medal lectures</h3><p>Films and award lectures on the work of Fields Medal winners.</p><ul class="videos"><li><a href="https://www.youtube.com/watch?v=yEVlCZTqht8" target="_blank" rel="noopener">Peter Scholze, Fields Medal 2018</a></li><li><a href="https://www.youtube.com/watch?v=p7iXVQxvM00" target="_blank" rel="noopener">Akshay Venkatesh, Fields Medal 2018</a></li><li><a href="https://www.youtube.com/watch?v=yAyuipqM5uQ" target="_blank" rel="noopener">Maryna Viazovska, Fields Medal 2022</a></li><li><a href="https://www.youtube.com/watch?v=YZ7hKBlCeGs" target="_blank" rel="noopener">John Pardon, ICM 2026 Fields Medal award lecture</a></li><li><a href="https://www.youtube.com/watch?v=PcHsXpWmnh0" target="_blank" rel="noopener">Jacob Tsimerman, ICM 2026 Fields Medal award lecture</a></li></ul></div>
+      <div class="group"><h3>AI lectures by leading researchers</h3><p>Lectures by Nobel laureates and Turing Award winners who shaped modern AI.</p><ul class="videos"><li><a href="https://www.youtube.com/watch?v=qX1aYUckvnY" target="_blank" rel="noopener">John Jumper (Nobel Prize in Chemistry 2024): Nobel lecture on AlphaFold</a></li><li><a href="https://www.youtube.com/watch?v=lPIVl5eBPh8" target="_blank" rel="noopener">Geoffrey Hinton (Nobel Prize in Physics 2024): Nobel lectures in physics, with John Hopfield</a></li><li><a href="https://www.youtube.com/watch?v=T3sxeTgT4qc" target="_blank" rel="noopener">Yoshua Bengio (Turing Award 2018): From System 1 to System 2 Deep Learning, NeurIPS 2019</a></li><li><a href="https://www.youtube.com/watch?v=psl1wY2V-L0" target="_blank" rel="noopener">Yann LeCun (Turing Award 2018): Turing lecture, The Deep Learning Revolution: The Sequel</a></li><li><a href="https://www.youtube.com/watch?v=aWwNXRS3wBE" target="_blank" rel="noopener">Fei-Fei Li (Stanford University): Tanner Lecture, What We See and What We Value</a></li></ul></div>
+      <div class="group"><h3>Nobel Minds</h3><p>Each December, that year's Nobel laureates in physics, chemistry, medicine and economic sciences meet for a televised round-table discussion. Every episode from 2004 to 2025, from the Nobel Prize's official channel.</p><ul class="chips"><li><a href="https://www.youtube.com/watch?v=e0yqY_bPIU0" target="_blank" rel="noopener" aria-label="Nobel Minds 2025">2025</a></li><li><a href="https://www.youtube.com/watch?v=1tELlYbO_U8" target="_blank" rel="noopener" aria-label="Nobel Minds 2024">2024</a></li><li><a href="https://www.youtube.com/watch?v=VM8K8RnnfDM" target="_blank" rel="noopener" aria-label="Nobel Minds 2023">2023</a></li><li><a href="https://www.youtube.com/watch?v=LutI8YqJkqM" target="_blank" rel="noopener" aria-label="Nobel Minds 2022">2022</a></li><li><a href="https://www.youtube.com/watch?v=vI9d4d0ogEY" target="_blank" rel="noopener" aria-label="Nobel Minds 2021">2021</a></li><li><a href="https://www.youtube.com/watch?v=Kr92M3l1ea0" target="_blank" rel="noopener" aria-label="Nobel Minds 2020">2020</a></li><li><a href="https://www.youtube.com/watch?v=h-QdXzOboWk" target="_blank" rel="noopener" aria-label="Nobel Minds 2019">2019</a></li><li><a href="https://www.youtube.com/watch?v=tCeZxhHIbkU" target="_blank" rel="noopener" aria-label="Nobel Minds 2018">2018</a></li><li><a href="https://www.youtube.com/watch?v=jIkk4nCmLNY" target="_blank" rel="noopener" aria-label="Nobel Minds 2017">2017</a></li><li><a href="https://www.youtube.com/watch?v=ACl_pcHmp8E" target="_blank" rel="noopener" aria-label="Nobel Minds 2016">2016</a></li><li><a href="https://www.youtube.com/watch?v=nLpGGdCr0jE" target="_blank" rel="noopener" aria-label="Nobel Minds 2015">2015</a></li><li><a href="https://www.youtube.com/watch?v=bY_FN1dCGw8" target="_blank" rel="noopener" aria-label="Nobel Minds 2014">2014</a></li><li><a href="https://www.youtube.com/watch?v=_BtrInmxd4U" target="_blank" rel="noopener" aria-label="Nobel Minds 2013">2013</a></li><li><a href="https://www.youtube.com/watch?v=5d_dNS0PzVQ" target="_blank" rel="noopener" aria-label="Nobel Minds 2012">2012</a></li><li><a href="https://www.youtube.com/watch?v=Y4cGZoO3rps" target="_blank" rel="noopener" aria-label="Nobel Minds 2011">2011</a></li><li><a href="https://www.youtube.com/watch?v=3dUpAavrc4o" target="_blank" rel="noopener" aria-label="Nobel Minds 2010">2010</a></li><li><a href="https://www.youtube.com/watch?v=KmD9yL1JjkU" target="_blank" rel="noopener" aria-label="Nobel Minds 2009">2009</a></li><li><a href="https://www.youtube.com/watch?v=OWAxirqdhPA" target="_blank" rel="noopener" aria-label="Nobel Minds 2008">2008</a></li><li><a href="https://www.youtube.com/watch?v=o-lqTziOyn0" target="_blank" rel="noopener" aria-label="Nobel Minds 2007">2007</a></li><li><a href="https://www.youtube.com/watch?v=3H4eXZZ8lS4" target="_blank" rel="noopener" aria-label="Nobel Minds 2006">2006</a></li><li><a href="https://www.youtube.com/watch?v=pPikxmGQz04" target="_blank" rel="noopener" aria-label="Nobel Minds 2005">2005</a></li><li><a href="https://www.youtube.com/watch?v=SOqbJq4pG34" target="_blank" rel="noopener" aria-label="Nobel Minds 2004">2004</a></li></ul></div>
+    </div>
+  </section>
+
+  <section id="about" data-scene>
+    <div class="panel">
+      <p class="eyebrow">About Us</p>
+      <h2>Research through collaboration</h2>
+      <h3>Our beliefs</h3>
+      <p>We believe progress in AI and mathematics depends on rigorous thinking, open inquiry, and collaboration across disciplines. TensorX works to create space for ideas that can advance research and discovery.</p>
+      <p>Our mission is to support meaningful research in artificial intelligence, mathematics, and their intersections. We value intellectual curiosity, careful reasoning, responsible innovation, and collaboration that helps turn challenging questions into new knowledge.</p>
+      <h3>Our team</h3>
+      <p>TensorX brings together researchers and collaborators interested in artificial intelligence, mathematics, and interdisciplinary discovery. We value diverse expertise, thoughtful discussion, and a shared commitment to rigorous research.</p>
+      <div class="row"><a class="btn" href="#contact" data-go="contact">Explore research with TensorX</a></div>
+    </div>
+  </section>
+
+  <section id="contact" data-scene>
+    <div class="panel">
+      <p class="eyebrow">Contact</p>
+      <h2>Contact TensorX</h2>
+      <p class="lead">Ask about a website, an app, a consultancy session or research collaboration.</p>
+      <h3>Email</h3>
+      <p class="contact-line">25pcsv01@iiitdmj.ac.in</p>
+      <div class="row"><a class="btn" href="mailto:25pcsv01@iiitdmj.ac.in?subject=TensorX%20enquiry">Send email</a></div>
+      <h3 style="margin-top:22px">Phone</h3>
+      <p class="contact-line">+91 9617553009</p>
+      <div class="row"><a class="btn ghost" href="tel:+919617553009">Call</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>&copy; TensorX &middot; AI and Mathematical Research Foundation</footer>
+
+<div id="hud" aria-hidden="true"><small>Scene</small><span id="hud-text">01 / 05 &middot; Tensor lattice</span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  function reduced() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+  // ---- navigation ----
+  document.querySelectorAll('[data-go]').forEach(function (a) {
+    a.addEventListener('click', function (e) {
+      e.preventDefault();
+      var el = document.getElementById(a.getAttribute('data-go'));
+      if (el) el.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+    });
+  });
+  var sections = Array.prototype.slice.call(document.querySelectorAll('[data-scene]'));
+  var navLinks = document.querySelectorAll('nav a');
+  var hudText = document.getElementById('hud-text');
+
+  // One scene per section: camera position, and a name for the HUD.
+  var SC = [
+    { name: 'Tensor lattice', pos: [7, 4, 12] },
+    { name: 'Four solids', pos: [-3, 2, 13] },
+    { name: 'Double helix', pos: [9, 1, 10] },
+    { name: 'Torus knot (2, 3)', pos: [-6, 3, 10] },
+    { name: 'Lorenz attractor', pos: [4, -2, 11] }
+  ];
+
+  if (typeof THREE === 'undefined') { document.documentElement.classList.add('no-webgl'); return; }
+  var renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('scene'), antialias: true });
+  } catch (err) { document.documentElement.classList.add('no-webgl'); return; }
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setClearColor(0x000000, 1);
+
+  var scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x000000, 0.028);
+  var camera = new THREE.PerspectiveCamera(50, 1, 0.1, 120);
+
+  // ---- target shapes for the point cloud ----
+  var P = 9000, TAU = Math.PI * 2;
+  function rnd() { return Math.random(); }
+  function sphereDir() { var z = rnd() * 2 - 1, p = rnd() * TAU, r = Math.sqrt(1 - z * z); return [r * Math.cos(p), r * Math.sin(p), z]; }
+  var shapes = [];
+
+  // 0: tensor lattice, points along the edges of a 6x6x6 grid
+  (function () {
+    var M = 6, S = 1.2, off = (M - 1) / 2 * S, segs = [], a, b, c;
+    for (a = 0; a < M; a++) for (b = 0; b < M; b++) for (c = 0; c < M; c++) {
+      var p = [a * S - off, b * S - off, c * S - off];
+      if (a < M - 1) segs.push([p, [p[0] + S, p[1], p[2]]]);
+      if (b < M - 1) segs.push([p, [p[0], p[1] + S, p[2]]]);
+      if (c < M - 1) segs.push([p, [p[0], p[1], p[2] + S]]);
+    }
+    var out = new Float32Array(P * 3), per = Math.ceil(P / segs.length);
+    for (var i = 0; i < P; i++) {
+      var s = segs[i % segs.length], t = (Math.floor(i / segs.length) + rnd()) / per;
+      for (var d = 0; d < 3; d++) out[i * 3 + d] = s[0][d] + (s[1][d] - s[0][d]) * t + (rnd() - 0.5) * 0.03;
+    }
+    shapes.push(out);
+  })();
+
+  // 1: four solids (cube, sphere, torus, octahedron), one per service
+  (function () {
+    var cen = [[-2.4, 2.2, 0], [2.4, 2.2, 0], [-2.4, -2.2, 0], [2.4, -2.2, 0]], out = new Float32Array(P * 3);
+    for (var i = 0; i < P; i++) {
+      var g = i % 4, q = [0, 0, 0], r = 1.35;
+      if (g === 0) {
+        var ax = Math.floor(rnd() * 3), sg = rnd() < 0.5 ? -1 : 1;
+        for (var d = 0; d < 3; d++) q[d] = (rnd() * 2 - 1) * r * 0.85;
+        q[ax] = sg * r * 0.85;
+      } else if (g === 1) {
+        var v = sphereDir(); q = [v[0] * r, v[1] * r, v[2] * r];
+      } else if (g === 2) {
+        var u = rnd() * TAU, w = rnd() * TAU, R = 1.05, rr = 0.42;
+        q = [(R + rr * Math.cos(w)) * Math.cos(u), rr * Math.sin(w) * 1.0, (R + rr * Math.cos(w)) * Math.sin(u)];
+        q = [q[0], q[2], q[1]];
+      } else {
+        var A = rnd(), B = rnd(); if (A + B > 1) { A = 1 - A; B = 1 - B; }
+        var C = 1 - A - B, sx = rnd() < 0.5 ? -1 : 1, sy = rnd() < 0.5 ? -1 : 1, sz = rnd() < 0.5 ? -1 : 1;
+        q = [sx * A * r * 1.25, sy * B * r * 1.25, sz * C * r * 1.25];
+      }
+      for (var e = 0; e < 3; e++) out[i * 3 + e] = cen[g][e] + q[e];
+    }
+    shapes.push(out);
+  })();
+
+  // 2: double helix with rungs
+  (function () {
+    var out = new Float32Array(P * 3);
+    for (var i = 0; i < P; i++) {
+      var x, y, z;
+      if (rnd() < 0.62) {
+        var s = i % 2, t = rnd(), ang = t * TAU * 3 + s * Math.PI;
+        y = (t - 0.5) * 9; x = 1.6 * Math.cos(ang); z = 1.6 * Math.sin(ang);
+      } else {
+        var t2 = Math.floor(rnd() * 30) / 30, an = t2 * TAU * 3, m = rnd();
+        y = (t2 - 0.5) * 9;
+        x = 1.6 * Math.cos(an) * (1 - 2 * m); z = 1.6 * Math.sin(an) * (1 - 2 * m);
+      }
+      out[i * 3] = x + (rnd() - 0.5) * 0.12; out[i * 3 + 1] = y + (rnd() - 0.5) * 0.12; out[i * 3 + 2] = z + (rnd() - 0.5) * 0.12;
+    }
+    shapes.push(out);
+  })();
+
+  // 3: (2,3) torus knot
+  (function () {
+    var out = new Float32Array(P * 3);
+    for (var i = 0; i < P; i++) {
+      var t = rnd() * TAU, r = Math.cos(3 * t) + 2, v = sphereDir(), k = 0.32 * Math.cbrt(rnd());
+      out[i * 3] = 1.75 * r * Math.cos(2 * t) + v[0] * k;
+      out[i * 3 + 1] = 1.75 * r * Math.sin(2 * t) + v[1] * k;
+      out[i * 3 + 2] = -1.75 * Math.sin(3 * t) * 1.4 + v[2] * k;
+    }
+    shapes.push(out);
+  })();
+
+  // 4: Lorenz attractor, integrated once
+  (function () {
+    var x = 0.1, y = 0, z = 0, dt = 0.0065, path = [], mx = 0, my = 0, mz = 0, i;
+    for (i = 0; i < P + 300; i++) {
+      var dx = 10 * (y - x), dy = x * (28 - z) - y, dz = x * y - 8 / 3 * z;
+      x += dx * dt; y += dy * dt; z += dz * dt;
+      if (i >= 300) { path.push([x, y, z]); mx += x; my += y; mz += z; }
+    }
+    mx /= P; my /= P; mz /= P;
+    var mr = 0; path.forEach(function (p) { mr = Math.max(mr, Math.hypot(p[0] - mx, p[1] - my, p[2] - mz)); });
+    var sc = 4.6 / mr, out = new Float32Array(P * 3);
+    for (i = 0; i < P; i++) {
+      out[i * 3] = (path[i][0] - mx) * sc + (rnd() - 0.5) * 0.06;
+      out[i * 3 + 1] = (path[i][2] - mz) * sc + (rnd() - 0.5) * 0.06;
+      out[i * 3 + 2] = (path[i][1] - my) * sc + (rnd() - 0.5) * 0.06;
+    }
+    shapes.push(out);
+  })();
+
+  // ---- the point cloud ----
+  var pos = new Float32Array(shapes[0]), delay = new Float32Array(P), burst = new Float32Array(P * 3), colors = new Float32Array(P * 3);
+  for (var i = 0; i < P; i++) {
+    delay[i] = rnd();
+    var v = sphereDir(), m = 1 + rnd() * 1.6;
+    burst[i * 3] = v[0] * m; burst[i * 3 + 1] = v[1] * m; burst[i * 3 + 2] = v[2] * m;
+    var g = 0.45 + rnd() * 0.55; colors[i * 3] = colors[i * 3 + 1] = colors[i * 3 + 2] = g;
+  }
+  var geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  var cv = document.createElement('canvas'); cv.width = cv.height = 64;
+  var cx = cv.getContext('2d'), gr = cx.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.35, 'rgba(255,255,255,.6)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  cx.fillStyle = gr; cx.fillRect(0, 0, 64, 64);
+  var pts = new THREE.Points(geo, new THREE.PointsMaterial({
+    size: 0.11, map: new THREE.CanvasTexture(cv), vertexColors: true, transparent: true, opacity: 0.9,
+    depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true
+  }));
+  pts.frustumCulled = false;
+  var world = new THREE.Group(); world.add(pts); scene.add(world);
+
+  // Orbit rings around the cloud
+  var rings = [];
+  [[7.5, 0.5, 0], [8.6, 1.2, 0.6], [9.8, 0.2, 1.1]].forEach(function (cfg, n) {
+    var pp = []; for (var a = 0; a <= 128; a++) { var t = a / 128 * TAU; pp.push(new THREE.Vector3(Math.cos(t) * cfg[0], 0, Math.sin(t) * cfg[0])); }
+    var ring = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pp), new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16 }));
+    ring.rotation.x = cfg[1]; ring.rotation.z = cfg[2]; ring.userData.spin = 0.04 + n * 0.02;
+    scene.add(ring); rings.push(ring);
+  });
+
+  // Floor grid and distant stars
+  var grid = new THREE.GridHelper(70, 70, 0x555555, 0x222222); grid.position.y = -6.5; scene.add(grid);
+  var SN = 500, sp = new Float32Array(SN * 3);
+  for (var s = 0; s < SN; s++) {
+    var rr = 16 + rnd() * 30, d2 = sphereDir(); sp[s * 3] = d2[0] * rr; sp[s * 3 + 1] = d2[1] * rr; sp[s * 3 + 2] = d2[2] * rr;
+  }
+  var sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(sp, 3));
+  var stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 0.08, transparent: true, opacity: 0.7 }));
+  scene.add(stars);
+
+  // ---- sizing: shift the scene right of the text panel on wide screens, up on phones ----
+  var camScale = 1;
+  function resize() {
+    var w = window.innerWidth, h = window.innerHeight, wide = w > 900 && w / h > 1.15;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    camera.setViewOffset(w, h, wide ? -w * 0.2 : 0, wide ? 0 : h * 0.16, w, h);
+    camera.updateProjectionMatrix();
+    camScale = wide ? 1 : 1.55;
+  }
+  window.addEventListener('resize', resize); resize();
+
+  var mouse = { x: 0, y: 0 }, ms = { x: 0, y: 0 };
+  window.addEventListener('pointermove', function (e) { mouse.x = e.clientX / window.innerWidth - 0.5; mouse.y = e.clientY / window.innerHeight - 0.5; });
+
+  // Each scene holds while its section is on screen and morphs only across the gap between sections.
+  function sectionProgress() {
+    var mid = window.innerHeight * 0.45, W = window.innerHeight * 0.5, idx = 0;
+    for (var j = 0; j < sections.length - 1; j++) {
+      var bnd = (sections[j].getBoundingClientRect().bottom + sections[j + 1].getBoundingClientRect().top) / 2;
+      if (mid > bnd + W / 2) idx = j + 1;
+      else if (mid > bnd - W / 2) return j + (mid - (bnd - W / 2)) / W;
+      else break;
+    }
+    return idx;
+  }
+  function smooth(t) { return t * t * (3 - 2 * t); }
+
+  var camPos = new THREE.Vector3(7, 4, 12), active = -1, last = performance.now(), t0 = last;
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.05); last = now;
+    var time = (now - t0) / 1000, still = reduced();
+    var f = sectionProgress(); if (still) f = Math.round(f);
+    var k = Math.min(Math.floor(f), SC.length - 2), fr = Math.min(Math.max(f - k, 0), 1);
+
+    // Morph each point from shape k to shape k+1, with a per-point delay and an outward burst mid-way.
+    var A = shapes[k], B = shapes[k + 1], sw = Math.sin(fr * Math.PI);
+    for (var i = 0; i < P; i++) {
+      var l = fr * 1.7 - delay[i] * 0.7; l = l < 0 ? 0 : l > 1 ? 1 : l;
+      var e = l * l * (3 - 2 * l), bs = Math.sin(l * Math.PI) * 1.4, j = i * 3;
+      pos[j] = A[j] + (B[j] - A[j]) * e + burst[j] * bs;
+      pos[j + 1] = A[j + 1] + (B[j + 1] - A[j + 1]) * e + burst[j + 1] * bs;
+      pos[j + 2] = A[j + 2] + (B[j + 2] - A[j + 2]) * e + burst[j + 2] * bs;
+    }
+    geo.attributes.position.needsUpdate = true;
+
+    // Camera glides between scene waypoints.
+    var u = smooth(fr), a = SC[k].pos, b = SC[k + 1].pos;
+    ms.x += (mouse.x - ms.x) * 0.05; ms.y += (mouse.y - ms.y) * 0.05;
+    var tx = (a[0] + (b[0] - a[0]) * u) * camScale + ms.x * 2.2, ty = (a[1] + (b[1] - a[1]) * u) * camScale - ms.y * 1.6, tz = (a[2] + (b[2] - a[2]) * u) * camScale;
+    var ease = still ? 1 : 1 - Math.pow(0.0008, dt);
+    camPos.x += (tx - camPos.x) * ease; camPos.y += (ty - camPos.y) * ease; camPos.z += (tz - camPos.z) * ease;
+    camera.position.copy(camPos); camera.lookAt(0, 0, 0);
+
+    var ai = Math.round(f);
+    if (ai !== active) {
+      active = ai;
+      hudText.textContent = '0' + (ai + 1) + ' / 05 \u00b7 ' + SC[ai].name;
+      navLinks.forEach(function (l) { l.removeAttribute('aria-current'); });
+      var cur = document.querySelector('nav a[data-go="' + sections[ai].id + '"]');
+      if (cur) cur.setAttribute('aria-current', 'true');
+    }
+
+    if (!still) {
+      world.rotation.y += dt * (0.14 + sw * 0.5);
+      rings.forEach(function (r) { r.rotation.y += dt * r.userData.spin; });
+      stars.rotation.y += dt * 0.01;
+    }
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
+

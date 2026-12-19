@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Services | TensorX 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="3d.css">
+</head>
+<body data-page="1">
+<canvas id="scene" aria-hidden="true"></canvas>
+
+<header class="top">
+  <a class="brand" href="./"><strong>TensorX</strong><span>AI AND MATHEMATICAL RESEARCH FOUNDATION</span></a>
+  <nav aria-label="Main">
+    <a href="./">Home</a>
+    <a href="services.html" aria-current="page">Services</a>
+    <a href="lectures.html">Lecture Videos</a>
+    <a href="about.html">About Us</a>
+    <a href="contact.html">Contact</a>
+  </nav>
+</header>
+
+<main>
+  <section id="services">
+    <div class="panel">
+      <p class="eyebrow">Services</p>
+      <h1>Explore our services</h1>
+      <p class="lead">Pick a service and get started. Prices are shown on each card.</p>
+      <div class="cards">
+        <article class="card"><h3>Website development</h3><p>We design and build your website.</p><p class="price">&#8377;2,000 per website</p><a class="btn" href="contact.html">Enquire</a></article>
+        <article class="card"><h3>App development</h3><p>We build your mobile or web app from idea to launch.</p><p class="price">&#8377;2,000 per app</p><a class="btn" href="contact.html">Enquire</a></article>
+        <article class="card"><h3>AI and mathematical research consultancy</h3><p>One-to-one expert guidance on your AI and mathematical research.</p><p class="price">&#8377;500 per hour</p><a class="btn" href="contact.html">Book a session</a></article>
+        <article class="card"><h3>AI tools consultancy</h3><p>Practical advice on choosing and using AI tools for your work.</p><p class="price">&#8377;500 per hour</p><a class="btn" href="contact.html">Book a session</a></article>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>&copy; TensorX &middot; AI and Mathematical Research Foundation</footer>
+
+<div id="hud" aria-hidden="true"><small>Scene</small><span id="hud-text"></span></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="3d.js"></script>
+</body>
+</html>
